@@ -3,7 +3,6 @@ import { generateRandomColorNickname, getInitialLetter } from '../utils/nickname
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
-const adminEmail = import.meta.env.VITE_ADMIN_EMAIL?.trim().toLowerCase();
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl && 
@@ -120,7 +119,6 @@ export const apiService = {
       .eq('id', authData.user.id)
       .single();
 
-    const isAdminUser = Boolean(adminEmail && email.toLowerCase() === adminEmail);
 
     if (!profile && authData.user) {
       const { data: existingProfiles } = await supabase.from('profiles').select('color_nickname');
@@ -131,16 +129,13 @@ export const apiService = {
         id: authData.user.id, 
         color_nickname: nickname, 
         badge_color: hex,
-        role: isAdminUser ? 'admin' : 'user'
+        role: 'user'
       };
       await supabase.from('profiles').upsert([profile]);
-    } else if (profile && isAdminUser && profile.role !== 'admin') {
-      profile.role = 'admin';
-      await supabase.from('profiles').update({ role: 'admin' }).eq('id', profile.id);
     }
 
     if (profile && !profile.role) {
-      profile.role = isAdminUser ? 'admin' : 'user';
+      profile.role = 'user';
     }
 
     return { user: authData.user, profile };
@@ -161,14 +156,10 @@ export const apiService = {
       .eq('id', session.user.id)
       .single();
 
-    const isAdminUser = Boolean(adminEmail && session.user.email?.toLowerCase() === adminEmail);
 
     if (profile) {
-      if (isAdminUser && profile.role !== 'admin') {
-        profile.role = 'admin';
-        await supabase.from('profiles').update({ role: 'admin' }).eq('id', profile.id);
-      } else if (!profile.role) {
-        profile.role = isAdminUser ? 'admin' : 'user';
+      if (!profile.role) {
+        profile.role = 'user';
       }
     }
 
@@ -521,4 +512,3 @@ export const tasksService = {
 };
 
 export { juzService } from './juzService';
-
