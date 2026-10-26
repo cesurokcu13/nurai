@@ -6,7 +6,6 @@ import StatsCharts from './components/StatsCharts';
 import PersonalProfile from './components/PersonalProfile';
 import TaskBoard from './components/TaskBoard';
 import CleaningGame from './components/CleaningGame';
-import VecizeCard from './components/VecizeCard';
 import JuzTracker from './components/JuzTracker/JuzTracker';
 import AuthModal from './components/AuthModal';
 import Footer from './components/Footer';
@@ -206,7 +205,6 @@ export default function App() {
               onUpdateUserProfile={(updatedProfile) => setUserProfile(updatedProfile)}
             />
             <div className="mt-7"><CleaningGame userProfile={userProfile} onOpenAuth={() => setAuthModalOpen(true)} /></div>
-            <div className="mt-7"><VecizeCard /></div>
           </section>
         )}
 
