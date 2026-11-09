@@ -60,6 +60,17 @@ CREATE POLICY "Users can delete their own reading logs."
   USING ( auth.uid() = user_id );
 
 -- Indexing for fast query performance
+-- Only today's logs may be created or updated (Turkey calendar day).
+CREATE POLICY reading_logs_today_insert ON public.reading_logs
+  AS RESTRICTIVE FOR INSERT TO authenticated
+  WITH CHECK (auth.uid() = user_id AND log_date = (now() AT TIME ZONE 'Europe/Istanbul')::date);
+
+CREATE POLICY reading_logs_today_update ON public.reading_logs
+  AS RESTRICTIVE FOR UPDATE TO authenticated
+  USING (auth.uid() = user_id AND log_date = (now() AT TIME ZONE 'Europe/Istanbul')::date)
+  WITH CHECK (auth.uid() = user_id AND log_date = (now() AT TIME ZONE 'Europe/Istanbul')::date);
+
+-- Indexing for fast query performance
 CREATE INDEX IF NOT EXISTS idx_reading_logs_date ON public.reading_logs(log_date);
 CREATE INDEX IF NOT EXISTS idx_reading_logs_user ON public.reading_logs(user_id);
 

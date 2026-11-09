@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { validateReadingDate } from '../utils/readingDate';
 import { generateRandomColorNickname, getInitialLetter } from '../utils/nicknameGenerator';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -198,6 +199,7 @@ export const apiService = {
    * Save Daily Reading Log directly to Supabase
    */
   async saveReadingLog({ userId, dateStr, pageCount }) {
+    validateReadingDate(dateStr);
     if (!isSupabaseConfigured) {
       throw new Error('Supabase veritabanı bağlantısı bulunamadı.');
     }

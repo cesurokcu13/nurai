@@ -2,10 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { BookPlus, Calendar, CheckCircle2, Lock, Sparkles, Clock, AlertTriangle } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { getBadgeStyleForNickname } from '../utils/nicknameGenerator';
+import { getReadingDay, validateReadingDate } from '../utils/readingDate';
 
 export default function DailyInputForm({ userProfile, onSaveLog, logs, onOpenAuth }) {
-  const todayStr = new Date().toISOString().split('T')[0];
-  const [dateStr, setDateStr] = useState(todayStr);
+  const [dateStr, setDateStr] = useState(() => getReadingDay().dateStr);
   const [pageCount, setPageCount] = useState('');
   const [saving, setSaving] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -22,9 +22,9 @@ export default function DailyInputForm({ userProfile, onSaveLog, logs, onOpenAut
   // Countdown Interval Effect (Target: 23:30:00)
   useEffect(() => {
     const updateCountdown = () => {
-      const now = new Date();
-      const deadline = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 30, 0);
-      const diffMs = deadline.getTime() - now.getTime();
+      const today = getReadingDay();
+      setDateStr(today.dateStr);
+      const diffMs = today.secondsUntilDeadline * 1000;
 
       if (diffMs > 0) {
         const hours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -69,8 +69,7 @@ export default function DailyInputForm({ userProfile, onSaveLog, logs, onOpenAut
     }
   }, [userProfile, logs, dateStr]);
 
-  const isTodaySelected = dateStr === todayStr;
-  const isInputDisabled = isTodaySelected && timeRemaining.isPastDeadline;
+  const isInputDisabled = timeRemaining.isPastDeadline;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -87,6 +86,7 @@ export default function DailyInputForm({ userProfile, onSaveLog, logs, onOpenAut
     if (!pageCount || parseInt(pageCount, 10) <= 0) return;
 
     try {
+      validateReadingDate(dateStr);
       setSaving(true);
       await onSaveLog({
         dateStr,
@@ -218,10 +218,13 @@ export default function DailyInputForm({ userProfile, onSaveLog, logs, onOpenAut
               type="date"
               required
               value={dateStr}
-              onChange={(e) => setDateStr(e.target.value)}
+              readOnly
+              min={dateStr}
+              max={dateStr}
               className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-slate-950 border border-stone-300 dark:border-slate-700 text-stone-900 dark:text-white text-sm focus:outline-none focus:border-sage-600 dark:focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 transition"
             />
           </div>
+          <p className="mt-1.5 text-[11px] text-stone-500 dark:text-slate-400">Yalnızca bugünün okuması kaydedilebilir (Türkiye saati).</p>
         </div>
 
         {/* Page Count */}
