@@ -30,7 +30,9 @@ try {
 // Environment variables
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
-const recipientEmail = process.env.RECIPIENT_EMAIL || 'aksungur1420@gmail.com';
+const recipientEmails = [...new Set(
+  (process.env.RECIPIENT_EMAIL || '').split(',').map((email) => email.trim()).filter(Boolean)
+)];
 
 const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
 const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
@@ -153,7 +155,6 @@ async function runDailyReport() {
   console.log(`Rapor Tarihi (TSİ): ${todayStr}`);
   console.log(`Haftalık Pencere (Son 7 Gün): ${last7DaysStr} - ${todayStr}`);
   console.log(`Ay Başlangıcı: ${startOfMonthStr} (${dayOfMonth}. gün)`);
-  console.log(`Alıcı E-Posta: ${recipientEmail}`);
 
   // 1. Fetch all profiles to establish guaranteed unique letter mapping
   const { data: allProfiles, error: profileErr } = await supabase
@@ -593,7 +594,7 @@ async function runDailyReport() {
         <div class="footer">
           🔒 <strong>Gizlilik İlkesi:</strong> Tablolarda okuyucu isimleri veya tam lakapları yer almaz; her katılımcı yalnızca kendisine ait özel takma harfi ile temsil edilir.<br>
           Risale-i Nur Günlük Okuma Halkası Otomatik Değerlendirme Servisidir.<br>
-          Rapor Saati: 23:31 TSİ | Rapor Tarihi: ${todayStr} | Alıcı: ${recipientEmail}
+          Rapor Saati: 23:31 TSİ | Rapor Tarihi: ${todayStr}
         </div>
 
       </div>
@@ -618,7 +619,11 @@ async function runDailyReport() {
 
   // Send Email if SMTP credentials provided
   if (smtpUser && smtpPass) {
-    console.log(`\nE-posta gönderiliyor (${recipientEmail})...`);
+    if (recipientEmails.length === 0) {
+      throw new Error('E-posta gönderimi için RECIPIENT_EMAIL tanımlanmalıdır.');
+    }
+
+    console.log(`\nE-posta gönderiliyor (${recipientEmails.length} gizli alıcı)...`);
 
     const transporter = nodemailer.createTransport({
       host: smtpHost,
@@ -632,13 +637,20 @@ async function runDailyReport() {
 
     const mailOptions = {
       from: `"Risale-i Nur Okuma Halkası" <${smtpUser}>`,
-      to: recipientEmail,
+      bcc: recipientEmails,
       subject: `📖 Günlük Okuma Raporu - ${todayStr} (${todayTotalPages} Sayfa / Ort: ${todayAveragePerPage})`,
       html: htmlContent
     };
 
-    const info = await transporter.sendMail(mailOptions);
-    console.log('E-posta başarıyla gönderildi! Message ID:', info.messageId);
+    const info = await transporter.sendMail(mailOptions).catch((error) => {
+      const responseCode = Number.isInteger(error.responseCode) ? ` (SMTP ${error.responseCode})` : '';
+      throw new Error(`SMTP sunucusu e-postayı kabul etmedi${responseCode}.`);
+    });
+    const acceptedCount = info.accepted.length;
+    console.log(`SMTP gönderim sonucu: ${acceptedCount}/${recipientEmails.length} alıcı kabul edildi, ${info.rejected.length} reddedildi.`);
+    if (acceptedCount !== recipientEmails.length) {
+      throw new Error('SMTP sunucusu tüm alıcıları kabul etmedi.');
+    }
   } else {
     console.log('\nBilgi: SMTP_USER ve SMTP_PASS tanımlanmadığı için e-posta gönderimi simüle edildi.');
     console.log('E-posta HTML şablonu ve tüm istatistik tabloları eksiksiz hazırlandı.');
