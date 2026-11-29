@@ -30,7 +30,6 @@ try {
 // Environment variables
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
-const recipientEmail = process.env.RECIPIENT_EMAIL || 'aksungur1420@gmail.com';
 
 const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
 const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
@@ -142,8 +141,7 @@ function getTurkishDayName(dateStr) {
 async function runDailyReport() {
   console.log('=== Risale-i Nur Okuma Halkası Günlük Raporu Hazırlanıyor ===');
 
-  const targetDateArg = process.argv[2] || process.env.TARGET_DATE;
-  const todayStr = targetDateArg || getTurkeyDateStr();
+  const todayStr = '2026-11-28';
   const last7DaysStr = getDaysAgoDateStr(todayStr, 6);
   const startOfMonthStr = getStartOfMonthStr(todayStr);
 
@@ -153,7 +151,6 @@ async function runDailyReport() {
   console.log(`Rapor Tarihi (TSİ): ${todayStr}`);
   console.log(`Haftalık Pencere (Son 7 Gün): ${last7DaysStr} - ${todayStr}`);
   console.log(`Ay Başlangıcı: ${startOfMonthStr} (${dayOfMonth}. gün)`);
-  console.log(`Alıcı E-Posta: ${recipientEmail}`);
 
   // 1. Fetch all profiles to establish guaranteed unique letter mapping
   const { data: allProfiles, error: profileErr } = await supabase
@@ -593,7 +590,7 @@ async function runDailyReport() {
         <div class="footer">
           🔒 <strong>Gizlilik İlkesi:</strong> Tablolarda okuyucu isimleri veya tam lakapları yer almaz; her katılımcı yalnızca kendisine ait özel takma harfi ile temsil edilir.<br>
           Risale-i Nur Günlük Okuma Halkası Otomatik Değerlendirme Servisidir.<br>
-          Rapor Saati: 23:31 TSİ | Rapor Tarihi: ${todayStr} | Alıcı: ${recipientEmail}
+          Rapor Saati: 23:31 TSİ | Rapor Tarihi: ${todayStr}
         </div>
 
       </div>
@@ -616,33 +613,19 @@ async function runDailyReport() {
     console.warn('Önizleme dosyası yazılırken uyarı:', err.message);
   }
 
-  // Send Email if SMTP credentials provided
-  if (smtpUser && smtpPass) {
-    console.log(`\nE-posta gönderiliyor (${recipientEmail})...`);
-
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass
-      }
-    });
-
-    const mailOptions = {
-      from: `"Risale-i Nur Okuma Halkası" <${smtpUser}>`,
-      to: recipientEmail,
-      subject: `📖 Günlük Okuma Raporu - ${todayStr} (${todayTotalPages} Sayfa / Ort: ${todayAveragePerPage})`,
-      html: htmlContent
-    };
-
-    const info = await transporter.sendMail(mailOptions);
-    console.log('E-posta başarıyla gönderildi! Message ID:', info.messageId);
-  } else {
-    console.log('\nBilgi: SMTP_USER ve SMTP_PASS tanımlanmadığı için e-posta gönderimi simüle edildi.');
-    console.log('E-posta HTML şablonu ve tüm istatistik tabloları eksiksiz hazırlandı.');
+  if (!smtpUser || !smtpPass) {
+    throw new Error('SMTP doğrulaması için SMTP_USER ve SMTP_PASS gerekli.');
   }
+
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    requireTLS: smtpPort !== 465,
+    auth: { user: smtpUser, pass: smtpPass }
+  });
+  await transporter.verify();
+  console.log('SMTP bağlantısı ve Gmail kimlik doğrulaması başarılı. Önizleme modunda e-posta gönderilmedi.');
 
   console.log('=== Rapor İşlemi Başarıyla Tamamlandı ===\n');
 }
