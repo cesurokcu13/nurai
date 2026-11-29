@@ -30,6 +30,9 @@ try {
 // Environment variables
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
+const recipientEmails = [...new Set(
+  (process.env.RECIPIENT_EMAIL || '').split(',').map((email) => email.trim()).filter(Boolean)
+)];
 
 const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
 const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
@@ -141,6 +144,9 @@ function getTurkishDayName(dateStr) {
 async function runDailyReport() {
   console.log('=== Risale-i Nur Okuma Halkası Günlük Raporu Hazırlanıyor ===');
 
+  if (process.env.GITHUB_EVENT_NAME !== 'workflow_dispatch' || recipientEmails.length !== 18 || !smtpUser || !smtpPass) {
+    throw new Error('28 Kasım gönderim denemesi manuel çalıştırma, 18 alıcı ve SMTP bilgileri gerektirir.');
+  }
   const todayStr = '2026-11-28';
   const last7DaysStr = getDaysAgoDateStr(todayStr, 6);
   const startOfMonthStr = getStartOfMonthStr(todayStr);
@@ -613,19 +619,44 @@ async function runDailyReport() {
     console.warn('Önizleme dosyası yazılırken uyarı:', err.message);
   }
 
-  if (!smtpUser || !smtpPass) {
-    throw new Error('SMTP doğrulaması için SMTP_USER ve SMTP_PASS gerekli.');
-  }
+  // Send Email if SMTP credentials provided
+  if (smtpUser && smtpPass) {
+    if (recipientEmails.length === 0) {
+      throw new Error('E-posta gönderimi için RECIPIENT_EMAIL tanımlanmalıdır.');
+    }
 
-  const transporter = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpPort === 465,
-    requireTLS: smtpPort !== 465,
-    auth: { user: smtpUser, pass: smtpPass }
-  });
-  await transporter.verify();
-  console.log('SMTP bağlantısı ve Gmail kimlik doğrulaması başarılı. Önizleme modunda e-posta gönderilmedi.');
+    console.log(`\nE-posta gönderiliyor (${recipientEmails.length} gizli alıcı)...`);
+
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass
+      }
+    });
+
+    const mailOptions = {
+      from: `"Risale-i Nur Okuma Halkası" <${smtpUser}>`,
+      bcc: recipientEmails,
+      subject: `📖 Günlük Okuma Raporu - ${todayStr} (${todayTotalPages} Sayfa / Ort: ${todayAveragePerPage})`,
+      html: htmlContent
+    };
+
+    const info = await transporter.sendMail(mailOptions).catch((error) => {
+      const responseCode = Number.isInteger(error.responseCode) ? ` (SMTP ${error.responseCode})` : '';
+      throw new Error(`SMTP sunucusu e-postayı kabul etmedi${responseCode}.`);
+    });
+    const acceptedCount = info.accepted.length;
+    console.log(`SMTP gönderim sonucu: ${acceptedCount}/${recipientEmails.length} alıcı kabul edildi, ${info.rejected.length} reddedildi.`);
+    if (acceptedCount !== recipientEmails.length) {
+      throw new Error('SMTP sunucusu tüm alıcıları kabul etmedi.');
+    }
+  } else {
+    console.log('\nBilgi: SMTP_USER ve SMTP_PASS tanımlanmadığı için e-posta gönderimi simüle edildi.');
+    console.log('E-posta HTML şablonu ve tüm istatistik tabloları eksiksiz hazırlandı.');
+  }
 
   console.log('=== Rapor İşlemi Başarıyla Tamamlandı ===\n');
 }
