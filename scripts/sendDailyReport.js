@@ -141,6 +141,9 @@ async function runDailyReport() {
 
   const targetDateArg = process.argv[2] || process.env.TARGET_DATE;
   const todayStr = targetDateArg || getTurkeyDateStr();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(todayStr) || Number.isNaN(Date.parse(`${todayStr}T12:00:00Z`))) {
+    throw new Error('Geçersiz rapor tarihi; YYYY-MM-DD bekleniyor.');
+  }
   const last7DaysStr = getDaysAgoDateStr(todayStr, 6);
   console.log(`Rapor Tarihi (TSİ): ${todayStr}`);
   console.log(`Haftalık Pencere (Son 7 Gün): ${last7DaysStr} - ${todayStr}`);
@@ -347,6 +350,11 @@ async function runDailyReport() {
     console.log(`HTML Önizleme Dosyası Oluşturuldu: ${datedPreviewPath}`);
   } catch (err) {
     console.warn('Önizleme dosyası yazılırken uyarı:', err.message);
+  }
+
+  // Production jobs must fail instead of silently reporting success without sending.
+  if (process.env.REQUIRE_SMTP === 'true' && (!smtpUser || !smtpPass)) {
+    throw new Error('SMTP_USER veya SMTP_PASS eksik; rapor gönderilmedi.');
   }
 
   // Send Email if SMTP credentials provided
