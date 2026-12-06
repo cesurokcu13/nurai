@@ -10,6 +10,12 @@ on:
         description: 'Report date (YYYY-MM-DD); required for manual sending'
         required: true
         type: string
+      mode:
+        description: 'preview (no email), manual, automatic, or canary (test address only)'
+        type: choice
+        required: true
+        default: preview
+        options: [preview, manual, automatic, canary]
 
 permissions:
   contents: read
@@ -22,12 +28,15 @@ concurrency:
 jobs:
   send-report:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Validate trigger and wait for the Istanbul delivery window
         id: guard
         env:
           EVENT_NAME: ${{ github.event_name }}
           TRIGGER_CRON: ${{ github.event.schedule }}
+          DISPATCH_MODE: ${{ inputs.mode }}
           MANUAL_DATE: ${{ inputs.report_date }}
         shell: bash
         run: |
@@ -35,6 +44,7 @@ jobs:
           export TZ=Europe/Istanbul
           case "$EVENT_NAME" in
             schedule)
+              mode=automatic
               printf 'Schedule: %s | Istanbul start: %s\n' "$TRIGGER_CRON" "$(date -Is)"
               if [[ "$TRIGGER_CRON" != '55 4 * * *' ]]; then
                 echo "::error::Unexpected cron trigger; no email sent."
@@ -61,6 +71,8 @@ jobs:
               report_date=$(date -d "$today yesterday" +%F)
               ;;
             workflow_dispatch)
+              mode="$DISPATCH_MODE"
+              case "$mode" in preview|manual|automatic|canary) ;; *) exit 1 ;; esac
               report_date="$MANUAL_DATE"
               if ! [[ "$report_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || ! date -d "$report_date" +%F >/dev/null 2>&1; then
                 echo "::error::Invalid report_date; expected YYYY-MM-DD."
@@ -72,6 +84,7 @@ jobs:
               exit 1
               ;;
           esac
+          echo "report_mode=$mode" >> "$GITHUB_OUTPUT"
           echo "target_date=$report_date" >> "$GITHUB_OUTPUT"
           echo "Report target date: $report_date"
 
@@ -90,12 +103,14 @@ jobs:
       - name: Run Daily Report Script
         env:
           TARGET_DATE: ${{ steps.guard.outputs.target_date }}
-          REQUIRE_SMTP: 'true'
+          REPORT_MODE: ${{ steps.guard.outputs.report_mode }}
+          REPORT_LEDGER_TOKEN: ${{ github.token }}
+          TEST_REPORT_RECIPIENT: ${{ secrets.TEST_REPORT_RECIPIENT }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASS: ${{ secrets.SMTP_PASS }}
-          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+          RECIPIENT_EMAIL: ${{ (steps.guard.outputs.report_mode == 'manual' || steps.guard.outputs.report_mode == 'automatic') && secrets.RECIPIENT_EMAIL || '' }}
         run: npm run report
