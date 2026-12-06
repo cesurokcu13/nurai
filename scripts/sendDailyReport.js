@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import WebSocket from 'ws';
 import nodemailer from 'nodemailer';
+import { makeLedger, sendOnce } from './reportLedger.js';
 
 // Ensure native or ws WebSocket is available on globalThis
 globalThis.WebSocket ??= WebSocket;
@@ -30,8 +31,11 @@ try {
 // Environment variables
 const supabaseUrl = process.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = process.env.VITE_SUPABASE_ANON_KEY;
+const mode = process.env.REPORT_MODE || 'preview';
+if (!['preview', 'manual', 'automatic', 'canary'].includes(mode)) throw new Error('Geçersiz rapor modu.');
 const recipientEmails = [...new Set(
-  (process.env.RECIPIENT_EMAIL || '').split(',').map((email) => email.trim()).filter(Boolean)
+  ((mode === 'canary' ? process.env.TEST_REPORT_RECIPIENT : process.env.RECIPIENT_EMAIL) || '')
+    .split(',').map((email) => email.trim()).filter(Boolean)
 )];
 
 const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
@@ -353,12 +357,15 @@ async function runDailyReport() {
   }
 
   // Production jobs must fail instead of silently reporting success without sending.
-  if (process.env.REQUIRE_SMTP === 'true' && (!smtpUser || !smtpPass)) {
+  if (mode !== 'preview' && (!smtpUser || !smtpPass)) {
     throw new Error('SMTP_USER veya SMTP_PASS eksik; rapor gönderilmedi.');
   }
 
   // Send Email if SMTP credentials provided
-  if (smtpUser && smtpPass) {
+  if (mode !== 'preview') {
+    if (mode === 'canary' && (recipientEmails.length !== 1 || !/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(recipientEmails[0]))) {
+      throw new Error('Canary modu tam olarak bir geçerli test adresi gerektirir.');
+    }
     if (recipientEmails.length === 0) {
       throw new Error('E-posta gönderimi için RECIPIENT_EMAIL tanımlanmalıdır.');
     }
@@ -378,21 +385,28 @@ async function runDailyReport() {
     const mailOptions = {
       from: `"Risale-i Nur Okuma Halkası" <${smtpUser}>`,
       bcc: recipientEmails,
-      subject: `📖 Günlük Okuma Raporu - ${todayStr} (${todayTotalPages} Sayfa)`,
+      subject: `${mode === 'canary' ? '[TEST] ' : ''}📖 Günlük Okuma Raporu - ${todayStr} (${todayTotalPages} Sayfa)`,
       html: htmlContent
     };
 
-    const info = await transporter.sendMail(mailOptions).catch((error) => {
-      const responseCode = Number.isInteger(error.responseCode) ? ` (SMTP ${error.responseCode})` : '';
-      throw new Error(`SMTP sunucusu e-postayı kabul etmedi${responseCode}.`);
+    const result = await sendOnce({
+      date: todayStr, automatic: mode === 'automatic' || mode === 'canary',
+      ledger: makeLedger({
+        apiUrl: process.env.GITHUB_API_URL, repo: process.env.GITHUB_REPOSITORY,
+        token: process.env.REPORT_LEDGER_TOKEN,
+        run: process.env.GITHUB_RUN_ID + ':' + process.env.GITHUB_RUN_ATTEMPT,
+        namespace: mode === 'canary' ? 'canary' : 'production'
+      }),
+      send: () => transporter.sendMail(mailOptions),
+      expected: recipientEmails.length
     });
-    const acceptedCount = info.accepted.length;
-    console.log(`SMTP gönderim sonucu: ${acceptedCount}/${recipientEmails.length} alıcı kabul edildi, ${info.rejected.length} reddedildi.`);
-    if (acceptedCount !== recipientEmails.length) {
-      throw new Error('SMTP sunucusu tüm alıcıları kabul etmedi.');
+    if (result.skipped) {
+      console.log('Bu tarih için SMTP kabulü zaten kaydedilmiş; yeniden gönderilmedi.');
+    } else {
+      console.log(`SMTP gönderim sonucu: ${result.accepted}/${recipientEmails.length} alıcı kabul edildi.`);
     }
   } else {
-    console.log('\nBilgi: SMTP_USER ve SMTP_PASS tanımlanmadığı için e-posta gönderimi simüle edildi.');
+    console.log('\nBilgi: önizleme modunda SMTP bağlantısı kurulmadı.');
     console.log('E-posta HTML önizlemesi hazırlandı.');
   }
 
