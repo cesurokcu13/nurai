@@ -1,0 +1,40 @@
+name: Send All-Time Reading Report (BCC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      bcc_emails:
+        description: 'Alıcı e-posta adresleri (virgül, boşluk veya alt alta yapıştırabilirsiniz)'
+        required: true
+        type: string
+      subject:
+        description: 'E-posta konusu'
+        required: false
+        default: '📖 Genel Toplam Okuma Sıralama Raporu'
+        type: string
+
+jobs:
+  send-all-time-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Send All-Time Report via BCC
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          BCC_EMAILS: ${{ inputs.bcc_emails }}
+          EMAIL_SUBJECT: ${{ inputs.subject }}
+        run: node scripts/sendAllTimeReportEmail.js

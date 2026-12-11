@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📖 Genel Toplam Okuma Sıralama Raporu</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background: #edf2f7;
+      color: #2d3748;
+      padding: 28px 16px;
+    }
+    .container { max-width: 1020px; margin: auto; }
+    .header {
+      background: linear-gradient(135deg, #1a365d 0%, #2b6cb0 60%, #4299e1 100%);
+      color: #fff;
+      padding: 32px 36px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header::after {
+      content: '📖';
+      position: absolute; right: 32px; top: 50%; transform: translateY(-50%);
+      font-size: 72px; opacity: .18;
+    }
+    .header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 6px; }
+    .header .sub { font-size: .92rem; opacity: .88; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.07);
+      text-align: center;
+    }
+    .card .num { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+    .card .lbl { font-size: .75rem; color: #718096; margin-top: 6px; text-transform: uppercase; letter-spacing: .05em; }
+    .card.blue .num { color: #2b6cb0; }
+    .card.green .num { color: #276749; }
+    .card.purple .num { color: #553c9a; }
+    .card.orange .num { color: #c05621; }
+    .section {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.07);
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .section-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .section-head h2 { font-size: 1.1rem; font-weight: 700; color: #1a365d; }
+    .section-head .note { font-size: .82rem; color: #718096; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: #f7fafc;
+      color: #4a5568;
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #edf2f7;
+      font-size: .92rem;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.inactive-row { opacity: 0.55; }
+    .medal { font-weight: 700; width: 52px; text-align: center; font-size: 1.05rem; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 38px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 700;
+      font-size: .95rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,.15);
+    }
+    .bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 190px;
+    }
+    .bar {
+      height: 12px;
+      border-radius: 6px;
+      min-width: 4px;
+      transition: width .3s ease;
+    }
+    .bar-val { font-weight: 700; color: #1a202c; white-space: nowrap; }
+    .num-col { font-variant-numeric: tabular-nums; white-space: nowrap; color: #2d3748; }
+    .date-col { font-size: .82rem; color: #4a5568; white-space: nowrap; }
+    .footer {
+      text-align: center;
+      color: #718096;
+      font-size: .8rem;
+      margin-top: 12px;
+    }
+    @media (max-width: 768px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .section { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📖 Genel Toplam Okuma Sıralama Raporu</h1>
+      <div class="sub">Dönem: 13.09.2026 – 10.12.2026 &nbsp;|&nbsp; Harf sıfırlaması öncesi mevcut (eski) harflerle arşiv raporu</div>
+    </div>
+
+    <div class="stats">
+      <div class="card blue">
+        <div class="num">11.706</div>
+        <div class="lbl">Genel Toplam Sayfa</div>
+      </div>
+      <div class="card green">
+        <div class="num">18 / 18</div>
+        <div class="lbl">Okuyan / Toplam Üye</div>
+      </div>
+      <div class="card purple">
+        <div class="num">89</div>
+        <div class="lbl">Toplam Aktif Gün</div>
+      </div>
+      <div class="card orange">
+        <div class="num">650.3</div>
+        <div class="lbl">Okuyan Başına Ort. Sayfa</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>🏆 Tüm Zamanlar Okuma Sıralaması</h2>
+        <span class="note">Toplam 607 okuma kaydı üzerinden hesaplandı</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:center">Sıra</th>
+            <th>Harf</th>
+            <th>Toplam Sayfa</th>
+            <th>Aktif Gün</th>
+            <th>Günlük Ort.</th>
+            <th>Günlük Rekor</th>
+            <th>İlk – Son Okuma</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+      <tr class="">
+        <td class="medal">🥇</td>
+        <td>
+          <span class="badge" style="background:#A855F7">E</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:100%;background:#A855F7"></div>
+            <span class="bar-val">2.669</span>
+          </div>
+        </td>
+        <td class="num-col">85 gün</td>
+        <td class="num-col">31.4</td>
+        <td class="num-col">200</td>
+        <td class="date-col">13.09.2026 – 10.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">🥈</td>
+        <td>
+          <span class="badge" style="background:#10B981">F 👑</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:89%;background:#10B981"></div>
+            <span class="bar-val">2.385</span>
+          </div>
+        </td>
+        <td class="num-col">84 gün</td>
+        <td class="num-col">28.4</td>
+        <td class="num-col">63</td>
+        <td class="date-col">13.09.2026 – 09.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">🥉</td>
+        <td>
+          <span class="badge" style="background:#6366F1">L</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:69%;background:#6366F1"></div>
+            <span class="bar-val">1.838</span>
+          </div>
+        </td>
+        <td class="num-col">53 gün</td>
+        <td class="num-col">34.7</td>
+        <td class="num-col">151</td>
+        <td class="date-col">13.09.2026 – 07.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">4.</td>
+        <td>
+          <span class="badge" style="background:#8B5CF6">V</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:48%;background:#8B5CF6"></div>
+            <span class="bar-val">1.278</span>
+          </div>
+        </td>
+        <td class="num-col">66 gün</td>
+        <td class="num-col">19.4</td>
+        <td class="num-col">47</td>
+        <td class="date-col">13.09.2026 – 08.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">5.</td>
+        <td>
+          <span class="badge" style="background:#3B82F6">S 👑</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:41%;background:#3B82F6"></div>
+            <span class="bar-val">1.093</span>
+          </div>
+        </td>
+        <td class="num-col">57 gün</td>
+        <td class="num-col">19.2</td>
+        <td class="num-col">60</td>
+        <td class="date-col">13.09.2026 – 09.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">6.</td>
+        <td>
+          <span class="badge" style="background:#06B6D4">T</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:32%;background:#06B6D4"></div>
+            <span class="bar-val">843</span>
+          </div>
+        </td>
+        <td class="num-col">73 gün</td>
+        <td class="num-col">11.5</td>
+        <td class="num-col">21</td>
+        <td class="date-col">15.09.2026 – 10.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">7.</td>
+        <td>
+          <span class="badge" style="background:#0284C7">H</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:16%;background:#0284C7"></div>
+            <span class="bar-val">427</span>
+          </div>
+        </td>
+        <td class="num-col">63 gün</td>
+        <td class="num-col">6.8</td>
+        <td class="num-col">20</td>
+        <td class="date-col">14.09.2026 – 08.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">8.</td>
+        <td>
+          <span class="badge" style="background:#EAB308">R</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:12%;background:#EAB308"></div>
+            <span class="bar-val">329</span>
+          </div>
+        </td>
+        <td class="num-col">31 gün</td>
+        <td class="num-col">10.6</td>
+        <td class="num-col">25</td>
+        <td class="date-col">13.09.2026 – 08.11.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">9.</td>
+        <td>
+          <span class="badge" style="background:#0D9488">A</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:9%;background:#0D9488"></div>
+            <span class="bar-val">235</span>
+          </div>
+        </td>
+        <td class="num-col">17 gün</td>
+        <td class="num-col">13.8</td>
+        <td class="num-col">30</td>
+        <td class="date-col">16.10.2026 – 06.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">10.</td>
+        <td>
+          <span class="badge" style="background:#15803D">Ö</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:7%;background:#15803D"></div>
+            <span class="bar-val">190</span>
+          </div>
+        </td>
+        <td class="num-col">25 gün</td>
+        <td class="num-col">7.6</td>
+        <td class="num-col">17</td>
+        <td class="date-col">29.09.2026 – 09.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">11.</td>
+        <td>
+          <span class="badge" style="background:#DC2626">Y</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:6%;background:#DC2626"></div>
+            <span class="bar-val">163</span>
+          </div>
+        </td>
+        <td class="num-col">26 gün</td>
+        <td class="num-col">6.3</td>
+        <td class="num-col">21</td>
+        <td class="date-col">29.09.2026 – 01.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">12.</td>
+        <td>
+          <span class="badge" style="background:#0284C7">B</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:4%;background:#0284C7"></div>
+            <span class="bar-val">99</span>
+          </div>
+        </td>
+        <td class="num-col">15 gün</td>
+        <td class="num-col">6.6</td>
+        <td class="num-col">15</td>
+        <td class="date-col">24.11.2026 – 09.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">13.</td>
+        <td>
+          <span class="badge" style="background:#D97706">K</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:2%;background:#D97706"></div>
+            <span class="bar-val">66</span>
+          </div>
+        </td>
+        <td class="num-col">3 gün</td>
+        <td class="num-col">22.0</td>
+        <td class="num-col">24</td>
+        <td class="date-col">01.10.2026 – 01.12.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">14.</td>
+        <td>
+          <span class="badge" style="background:#3B82F6">D</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:2%;background:#3B82F6"></div>
+            <span class="bar-val">43</span>
+          </div>
+        </td>
+        <td class="num-col">4 gün</td>
+        <td class="num-col">10.8</td>
+        <td class="num-col">13</td>
+        <td class="date-col">27.09.2026 – 02.10.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">15.</td>
+        <td>
+          <span class="badge" style="background:#D97706">I</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:1%;background:#D97706"></div>
+            <span class="bar-val">30</span>
+          </div>
+        </td>
+        <td class="num-col">1 gün</td>
+        <td class="num-col">30.0</td>
+        <td class="num-col">30</td>
+        <td class="date-col">13.10.2026 – 13.10.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">16.</td>
+        <td>
+          <span class="badge" style="background:#16A34A">N</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:0%;background:#16A34A"></div>
+            <span class="bar-val">11</span>
+          </div>
+        </td>
+        <td class="num-col">1 gün</td>
+        <td class="num-col">11.0</td>
+        <td class="num-col">11</td>
+        <td class="date-col">22.11.2026 – 22.11.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">17.</td>
+        <td>
+          <span class="badge" style="background:#78716C">İ</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:0%;background:#78716C"></div>
+            <span class="bar-val">5</span>
+          </div>
+        </td>
+        <td class="num-col">1 gün</td>
+        <td class="num-col">5.0</td>
+        <td class="num-col">5</td>
+        <td class="date-col">20.11.2026 – 20.11.2026</td>
+      </tr>
+      <tr class="">
+        <td class="medal">18.</td>
+        <td>
+          <span class="badge" style="background:#2563EB">C</span>
+        </td>
+        <td>
+          <div class="bar-wrap">
+            <div class="bar" style="width:0%;background:#2563EB"></div>
+            <span class="bar-val">2</span>
+          </div>
+        </td>
+        <td class="num-col">2 gün</td>
+        <td class="num-col">1.0</td>
+        <td class="num-col">1</td>
+        <td class="date-col">16.10.2026 – 20.11.2026</td>
+      </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footer">
+      Oluşturulma: 11.12.2026 16:06:03 &nbsp;•&nbsp; Risale-i Nur Okuma Halkası
+    </div>
+  </div>
+</body>
+</html>
